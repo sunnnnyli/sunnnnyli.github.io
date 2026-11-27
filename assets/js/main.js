@@ -380,6 +380,9 @@
         // (a few pixels under the see-through top bar don't matter)
         root.classList.toggle('intro-tall', top < NAV_H - 8 || bottom > smallScreen.offsetHeight + 1);
     };
+    // The tour's button (see "The guided tour") shows before the intro is measured, since it can add a line to it
+    const tourBtn = document.querySelector('.tour-start');
+    if (tourBtn) tourBtn.hidden = false;
     fitIntro();
 
     /* ---------- Scroll engine ---------- */
@@ -962,8 +965,15 @@
 
     document.querySelectorAll('[data-panel]').forEach((btn) => {
         const panel = document.getElementById(btn.dataset.panel);
-        panelCard.set(panel, btn.closest('.card'));
+        const card = btn.closest('.card');
+        panelCard.set(panel, card);
         btn.addEventListener('click', () => openPanel(panel));
+        // A project's whole card opens its write-up, not only Read more (which stays the control for the keyboard and
+        // screen readers). Links and buttons inside the card keep doing their own thing.
+        if (card) {
+            card.classList.add('card-opens');
+            card.addEventListener('click', (e) => { if (!e.target.closest('a, button')) openPanel(panel); });
+        }
     });
     document.querySelectorAll('.panel').forEach((panel) => {
         panel.querySelector('.panel-close').addEventListener('click', () => closePanel(panel));
@@ -1076,7 +1086,8 @@
             const t = e.touches[0];
             canPull = sheetLayout.matches && panel.scrollTop <= 0 && !e.target.closest('.term'); // the log scrolls on its own
             // Not from the screen's very edges, where the phone's own back and forward swipes start
-            canSwipe = swipes && t.clientX >= 24 && t.clientX <= window.innerWidth - 24;
+            // (nor from the before-and-after picture, which is dragged sideways itself)
+            canSwipe = swipes && t.clientX >= 24 && t.clientX <= window.innerWidth - 24 && !e.target.closest('.wipe');
             state = e.touches.length === 1 && (canPull || canSwipe) ? 'maybe' : 'idle';
             startX = t.clientX;
             startY = t.clientY;
@@ -1246,6 +1257,7 @@
             shelf.hidden = false;
             status.textContent = '';
             reset();
+            if (panel._wipe) panel._wipe(); // a before-and-after diagram shows its automated side for the run
             inView();
             await play({
                 live: () => mine === round,
@@ -1611,6 +1623,168 @@
             await new Promise((done) => { finish = done; });
         },
     });
+
+    /* ---------- Before and after: Vulnerability Management's diagram ---------- */
+    // The project's diagram, on its card and held at the top of its write-up, is a before-and-after picture: the
+    // automated pipeline (the diagram itself) with the same work done by hand laid over it, cut off at a brush stroke
+    // (--p across, see .wipe in styles.css). In the write-up the stroke is dragged: a range input laid over the picture
+    // takes the mouse, a finger, and the arrow keys, and the hours given back count up with it (the write-up's own
+    // figures: 10 analysts, about 15 hours a week each). It starts halfway, so both sides show; with motion on it
+    // nudges once when the write-up opens, to show that it moves; a sample run wipes it all the way to the automated
+    // side, which the run then lights up; closing the write-up puts it back. On the card nothing is dragged (a click
+    // anywhere on the card opens the write-up): the stroke follows the mouse across the picture, and goes back to the
+    // middle when the mouse leaves.
+    (() => {
+        const panel = document.getElementById('panel-vm');
+        const card = panel && panelCard.get(panel);
+        const cardArt = card && card.querySelector('.art-dg');
+        const panelArt = panel && panel.querySelector('.panel-art');
+        if (!cardArt || !panelArt) return;
+        const HOURS = 150;
+        const REST = 0.5;
+        // The brushwork's filters, kept once for both pictures (and the card's copies in the looping row): a wobble
+        // for lines drawn by hand, and a dry brush's streaks for the stroke
+        const defs = document.createElement('div');
+        defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+            <filter id="wipe-wob" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+            <filter id="wipe-dry" x="-600%" y="-5%" width="1300%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.55 0.008" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -8 5.5" result="streak"/><feComposite in="SourceGraphic" in2="streak" operator="in" result="s"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="6" result="e"/><feDisplacementMap in="s" in2="e" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs></svg>`;
+        document.body.append(defs.firstChild);
+        // The same picture with an analyst in the middle: drawn to the diagram's own measure, so the list and the
+        // notices stay put across the stroke and only the middle changes
+        const BY_HAND = `<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet">
+                <text class="dg-cap" x="45" y="16" text-anchor="middle">master list</text>
+                <text class="dg-cap" x="157" y="16" text-anchor="middle">by hand</text>
+                <text class="dg-cap" x="258" y="16" text-anchor="middle">notice sent</text>
+                <rect class="dg-box" x="16" y="58" width="58" height="34" rx="7"/>
+                <text class="dg-strong" x="45" y="79" text-anchor="middle">CSV</text>
+                <g class="wipe-hand" filter="url(#wipe-wob)">
+                    <path d="M74 75 C 86 69, 98 81, 110 74 S 116 73, 120 75"/>
+                    <path d="M194 70 C 204 58, 196 40, 206 44 C 216 48, 202 60, 211 52 C 219 45, 218 37, 226 34"/>
+                    <path d="M194 75 C 200 68, 201 84, 207 76 C 213 68, 208 86, 216 78 C 220 74, 222 77, 226 75"/>
+                    <path d="M194 80 C 204 92, 195 108, 205 104 C 215 100, 203 116, 212 110 C 219 108, 220 115, 226 116"/>
+                </g>
+                <rect class="dg-box" x="120" y="58" width="74" height="34" rx="7"/>
+                <text class="dg-strong" x="157" y="73" text-anchor="middle">Analyst</text>
+                <text class="dg-text wipe-sub" x="157" y="85" text-anchor="middle">15 hrs a week</text>
+                <g class="dg-doc"><rect x="226" y="21" width="22" height="27" rx="3"/><rect x="226" y="62" width="22" height="27" rx="3"/><rect x="226" y="103" width="22" height="27" rx="3"/></g>
+                <g class="dg-docline"><rect x="230" y="26" width="11" height="2.4"/><rect x="230" y="31" width="14" height="1.6"/><rect x="230" y="35" width="10" height="1.6"/><rect x="230" y="67" width="11" height="2.4"/><rect x="230" y="72" width="14" height="1.6"/><rect x="230" y="76" width="10" height="1.6"/><rect x="230" y="108" width="11" height="2.4"/><rect x="230" y="113" width="14" height="1.6"/><rect x="230" y="117" width="10" height="1.6"/></g>
+                <text class="dg-text" x="255" y="38">PDF</text><text class="dg-text" x="255" y="79">PDF</text><text class="dg-text" x="255" y="120">PDF</text>
+            </svg>`;
+        const KNOB = '<span class="wipe-knob"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span>';
+        // Lays the by-hand picture, the stroke, and the two labels over a diagram (after the diagram itself, which
+        // stays the first thing in it)
+        const dress = (art, now, knob) => {
+            art.classList.add('wipe');
+            art.insertAdjacentHTML('beforeend', `<span class="wipe-tag wipe-now" aria-hidden="true">${now}</span>
+            <div class="wipe-over" aria-hidden="true">
+                <div class="wipe-before">${BY_HAND}<span class="wipe-tag wipe-was">By hand</span></div>
+                <div class="wipe-edge"><svg class="wipe-brush" viewBox="0 0 20 260" preserveAspectRatio="none"><g filter="url(#wipe-dry)"><path d="M10 3 C 6 60, 14 120, 9 180 S 12 240, 10 257"/></g></svg>${knob ? KNOB : ''}</div>
+            </div>`);
+            art.style.setProperty('--p', REST);
+        };
+
+        // The card: the stroke eases after the mouse
+        dress(cardArt, 'Automated', false);
+        let at = REST;
+        let aim = REST;
+        let easing = 0;
+        const ease = () => {
+            at += (aim - at) * 0.18;
+            if (Math.abs(aim - at) < 0.002) at = aim;
+            cardArt.style.setProperty('--p', at.toFixed(4));
+            easing = at === aim ? 0 : requestAnimationFrame(ease);
+        };
+        const aimAt = (p) => {
+            aim = p;
+            if (!motion) {
+                at = aim;
+                cardArt.style.setProperty('--p', at.toFixed(4));
+            } else if (!easing) {
+                easing = requestAnimationFrame(ease);
+            }
+        };
+        cardArt.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = cardArt.getBoundingClientRect();
+            aimAt(clamp((e.clientX - r.left) / r.width, 0.04, 0.96));
+        });
+        card.addEventListener('pointerleave', () => aimAt(REST));
+
+        // The write-up: the stroke is dragged. The picture was hidden from screen readers as a whole; now its slider
+        // is theirs, and the drawings alone are hidden.
+        panelArt.removeAttribute('aria-hidden');
+        panelArt.querySelector('svg').setAttribute('aria-hidden', 'true');
+        dress(panelArt, '<b></b> hours a week given back', true);
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = 0;
+        input.max = HOURS;
+        input.step = 1;
+        input.value = HOURS * REST;
+        input.setAttribute('aria-label', 'Slide from the work done by hand to the automated pipeline');
+        panelArt.append(input);
+        const num = panelArt.querySelector('.wipe-now b');
+        const set = (v) => {
+            panelArt.style.setProperty('--p', (v / HOURS).toFixed(4));
+            const n = Math.round(v);
+            num.textContent = n >= HOURS ? `~${HOURS}` : String(n);
+            input.setAttribute('aria-valuetext', `${n} of about ${HOURS} hours a week given back`);
+        };
+        let touched = false; // by the visitor (or a sample run), since the write-up opened
+        let moving = 0;
+        const stop = () => {
+            cancelAnimationFrame(moving);
+            moving = 0;
+        };
+        // Moves the stroke on its own: along `path` (0 to 1 over the time given, returning where it should be)
+        const glideTo = (path, ms) => {
+            stop();
+            const began = performance.now();
+            const step = (t) => {
+                const k = clamp((t - began) / ms);
+                const v = path(k);
+                input.value = Math.round(v);
+                set(v);
+                moving = k < 1 ? requestAnimationFrame(step) : 0;
+            };
+            moving = requestAnimationFrame(step);
+        };
+        input.addEventListener('input', () => {
+            touched = true;
+            stop();
+            set(Number(input.value));
+        });
+        input.addEventListener('pointerdown', () => {
+            touched = true;
+            stop();
+        });
+        // A sample run plays out on the automated diagram, so the stroke wipes all the way across first
+        panel._wipe = () => {
+            touched = true;
+            const from = Number(input.value);
+            if (motion) {
+                glideTo((k) => from + (HOURS - from) * (1 - (1 - k) ** 3), 600);
+            } else {
+                stop();
+                input.value = HOURS;
+                set(HOURS);
+            }
+        };
+        new MutationObserver(() => {
+            stop();
+            touched = false;
+            input.value = HOURS * REST;
+            set(HOURS * REST);
+            // Opened: a little further across and back, once, if nobody has taken hold of it by then
+            if (panel.open && motion) {
+                setTimeout(() => {
+                    if (panel.open && motion && !touched && !moving) glideTo((k) => HOURS * (REST + 0.2 * Math.sin(Math.PI * k) ** 2), 1500);
+                }, 1100);
+            }
+        }).observe(panel, { attributes: true, attributeFilter: ['open'] });
+        set(HOURS * REST);
+    })();
 
     // With a write-up open, ← and → step to the previous and next project (round, like Next project)
     document.addEventListener('keydown', (e) => {
@@ -2130,6 +2304,7 @@
         motion: svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
         contrast: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'),
         keys: svg('<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>'),
+        tour: svg('<path d="M8 5.5v13l10.5-6.5z"/>'),
     };
     const firstHref = (sel) => { const a = document.querySelector(sel); return a ? a.href : null; };
     const copyBtnEl = document.querySelector('.copy-btn');
@@ -2158,6 +2333,8 @@
             if (btn.closest('.card')) list.push({ group: 'Projects', label: title.textContent.trim(), keys: 'project read case study', icon: ICON.read, panel });
             else list.push({ group: 'Actions', label: title.textContent.trim(), keys: 'colophon about site source code fonts built', icon: ICON.read, panel });
         });
+        // (started once the menu has closed, since anything open over the tour ends it)
+        list.push({ group: 'Actions', label: 'Take the tour', hint: 'four stops', keys: 'guided tour walk through show me around highlights', icon: ICON.tour, run: () => { setTimeout(startTour, 60); } });
         if (email) {
             list.push({
                 group: 'Actions', label: 'Copy email address', hint: email, keys: 'mail contact', icon: ICON.copy,
@@ -2417,8 +2594,14 @@
         const c = card.getBoundingClientRect();
         return c.left + c.width / 2 - (r.left + r.width / 2);
     };
+    // (a card that's already in the middle is left alone: asked to move a fraction of a pixel, the row's snapping
+    // would carry it a whole card over)
+    const nudgeRow = (card, behavior) => {
+        const off = offCenter(card);
+        if (Math.abs(off) > 1) row.scrollBy({ left: off, behavior });
+    };
     const scrollRowTo = (card) => {
-        if (pinnedDist === null) row.scrollBy({ left: offCenter(card), behavior: motion ? 'smooth' : 'auto' });
+        if (pinnedDist === null) nudgeRow(card, motion ? 'smooth' : 'auto');
     };
     // Brings a project card into view: when the row is pinned it slides with the page, so scroll the page to
     // where the card reaches the middle; otherwise scroll down to the row and then along it.
@@ -2428,7 +2611,7 @@
             window.scrollTo({ top: top + clamp(card._c, 0, pinnedDist), behavior });
         } else {
             window.scrollTo({ top: scrollTopFor(row), behavior });
-            row.scrollBy({ left: offCenter(card), behavior });
+            nudgeRow(card, behavior);
         }
     };
     let dotQueued = false;
@@ -3068,16 +3251,39 @@
 
     /* ---------- Outside of work ---------- */
     // The label folds the note away and opens it again. It's folded from here, so the note still shows if the script
-    // can't run, and it only animates once it's been pressed, so nothing moves as the page loads.
+    // can't run, and it only animates once it's been pressed, so nothing moves as the page loads. The note is a row of
+    // stamps: the one pointed at, focused or pressed is circled and its line shown underneath. Rocky's is circled as
+    // the note opens, once the marks have been stamped. Each button's label already says its line, so the lines
+    // themselves are kept from screen readers.
     const offWork = document.querySelector('.off-work');
     if (offWork) {
         const offWorkBtn = offWork.querySelector('.more-btn');
         const rocky = offWork.querySelector('.off-work-photo');
         const turnOver = (back) => rocky.setAttribute('aria-pressed', String(back));
+        const stamps = [...offWork.querySelectorAll('.off-work-stamp')];
+        const says = [...offWork.querySelectorAll('.off-work-says p')];
+        const pick = (n) => {
+            stamps.forEach((stamp, i) => stamp.classList.toggle('on', i === n));
+            says.forEach((say, i) => say.classList.toggle('on', i === n));
+        };
+        offWork.classList.add('live');
+        offWork.querySelector('.off-work-says').setAttribute('aria-hidden', 'true');
+        stamps.forEach((stamp, i) => {
+            stamp.style.setProperty('--i', i);
+            stamp.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); });
+            stamp.addEventListener('focus', () => pick(i));
+            stamp.addEventListener('click', () => pick(i));
+        });
+        let circling = 0;
         const fold = (folded) => {
             offWork.classList.toggle('folded', folded);
             offWorkBtn.setAttribute('aria-expanded', String(!folded));
+            clearTimeout(circling);
             if (folded) turnOver(false); // face up again next time it opens
+            else if (motion && offWork.classList.contains('pressed')) {
+                pick(-1);
+                circling = setTimeout(() => { if (!stamps.some((stamp) => stamp.classList.contains('on'))) pick(stamps.indexOf(rocky)); }, 1000);
+            } else pick(stamps.indexOf(rocky));
         };
         fold(true);
         offWorkBtn.addEventListener('click', () => {
@@ -3130,6 +3336,255 @@
         settleParts(linkedPanel);
         showPanelUrl(linkedPanel);
     }
+
+    /* ---------- The guided tour ---------- */
+    // "Take the tour" (in the intro, and in the command menu) scrolls the page for the visitor and stops on four things.
+    // At each, a brush circles it, the way a page gets marked up, with a note pinned by it. It moves on after a few
+    // seconds (a brush line in the note shows the time left) or with Next; Pause, End, and Esc do what they say, and
+    // scrolling by hand pauses it. With motion off nothing moves on its own: each stop waits for Next. The circle and
+    // the note are placed on every frame from where the thing is on screen, so pinned and sliding sections can't
+    // leave them behind.
+    const TOUR = [
+        { find: () => document.querySelector('#impact .tile-xl .num'), say: 'About 150 hours a week, given back to a team of 10 analysts. It’s the number I’m proudest of.' },
+        { find: () => document.querySelector('#job-justworks h3'), say: 'Where I am now: automating the path from close to billing for the Revenue team at Justworks.' },
+        { find: () => document.querySelector('#project-vm .card-more'), card: () => document.getElementById('project-vm'), say: 'Every project has a write-up, with a sample run you can play.' },
+        { find: () => document.querySelector('#contact .email-link'), wide: () => document.querySelector('#contact .copy-btn'), say: 'And the quickest way to reach me. I usually reply within a day.' },
+    ];
+    const TOUR_DWELL = 6000; // ms at each stop
+    const tourLayer = document.createElement('div');
+    tourLayer.className = 'tour';
+    tourLayer.hidden = true;
+    tourLayer.innerHTML = `<svg class="tour-ring" aria-hidden="true">
+            <defs>
+                <filter id="tour-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.9" xChannelSelector="R" yChannelSelector="G"/></filter>
+                <filter id="tour-dry" x="-2%" y="-900%" width="104%" height="1900%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.6" numOctaves="3" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -8 5.6" result="streak"/><feComposite in="SourceGraphic" in2="streak" operator="in" result="s"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3" result="e"/><feDisplacementMap in="s" in2="e" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter>
+            </defs>
+            <path pathLength="1" filter="url(#tour-ink)"/>
+        </svg>
+        <div class="tour-note" role="group" aria-label="Guided tour">
+            <span class="tour-count"></span>
+            <p class="tour-text" aria-live="polite"></p>
+            <span class="tour-btns"><button type="button" data-do="pause">Pause</button><button type="button" data-do="next">Next</button><button type="button" data-do="end">End</button></span>
+            <svg class="tour-prog" viewBox="0 0 400 8" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#tour-dry)"><path pathLength="1" d="M2 4 C 80 2, 160 6, 240 4 S 340 2, 398 4"/></g></svg>
+        </div>`;
+    document.body.append(tourLayer);
+    const tourRing = tourLayer.querySelector('.tour-ring');
+    const tourRingPath = tourRing.querySelector(':scope > path');
+    const tourNote = tourLayer.querySelector('.tour-note');
+    const tourCount = tourNote.querySelector('.tour-count');
+    const tourText = tourNote.querySelector('.tour-text');
+    const tourProg = tourNote.querySelector('.tour-prog path');
+    const tourPause = tourNote.querySelector('[data-do="pause"]');
+    const tourNext = tourNote.querySelector('[data-do="next"]');
+    let tourAt = -1;      // the stop showing, or -1 when no tour is running
+    let tourEl = null;    // the thing circled
+    let tourRun = 0;      // moves on with every stop, so a stop that's been left stops what it had queued
+    let tourClock = null; // the brush line's animation, which is also the stop's timer
+    let tourPlaying = true;
+    let tourFrame = 0;
+    let tourSize = '';
+    // What a stop circles is its words: not the whole line they sit on, and not the empty room a line leaves over and
+    // under its letters, which would put the circle low. The letters' own top and bottom come from measuring the text
+    // in its font (once per stop, see tourInk), set on the line's baseline. A stop's `wide` stretches the circle to
+    // take in something beside the words, like the email's copy button.
+    const tourPen = document.createElement('canvas').getContext('2d');
+    let tourInk = null;
+    const tourMeasure = () => {
+        tourInk = null;
+        const from = tourEl.querySelector('.odo') || tourEl;
+        const cs = getComputedStyle(from);
+        tourPen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = tourPen.measureText((tourEl.querySelector('.visually-hidden') || tourEl).textContent.trim());
+        if (m.fontBoundingBoxAscent) tourInk = { up: m.actualBoundingBoxAscent, down: m.actualBoundingBoxDescent, above: m.fontBoundingBoxAscent, below: m.fontBoundingBoxDescent };
+    };
+    const tourRect = () => {
+        const odo = tourEl.querySelector('.odo'); // a counted-up number: its window, not the strips of digits rolling behind it
+        let box = odo && odo.getBoundingClientRect();
+        if (!box) {
+            const words = document.createRange();
+            words.selectNodeContents(tourEl);
+            box = words.getBoundingClientRect();
+        }
+        let { left, right, top, bottom } = box;
+        if (tourInk && bottom - top < (tourInk.above + tourInk.below) * 1.7) { // one line of text
+            const base = top + (bottom - top - tourInk.above - tourInk.below) / 2 + tourInk.above;
+            top = base - tourInk.up;
+            bottom = base + tourInk.down;
+        }
+        const wide = TOUR[tourAt].wide && TOUR[tourAt].wide();
+        if (wide) right = Math.max(right, wide.getBoundingClientRect().right);
+        return { left, right, top, bottom, width: right - left, height: bottom - top };
+    };
+    // Where the page should be for a stop: the thing a little above the middle of the screen, with room under it for
+    // the note. Held sections are measured where they sit on the page (see .measuring), and the page stays within the
+    // stretch where the section fills the screen, so the one before or after isn't half in view.
+    const tourTop = (el) => {
+        root.classList.add('measuring');
+        const r = el.getBoundingClientRect();
+        let top = r.top + window.scrollY - (window.innerHeight - r.height) / 2 + 50;
+        const hold = el.closest('.holds > .hold');
+        if (hold) {
+            const h = hold.getBoundingClientRect();
+            const from = h.top + window.scrollY - NAV_H;
+            const to = h.bottom + window.scrollY - window.innerHeight;
+            top = to < from ? from : clamp(top, from, to);
+        }
+        root.classList.remove('measuring');
+        return clamp(top, 0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    const tourTrack = () => {
+        tourFrame = 0;
+        if (tourAt < 0) return;
+        if (document.querySelector('dialog[open]')) { // a write-up or a menu opened over it
+            endTour(false);
+            return;
+        }
+        const r = tourRect();
+        const noteW = tourNote.offsetWidth;
+        const noteH = tourNote.offsetHeight;
+        const vw = document.documentElement.clientWidth;
+        const vh = window.innerHeight;
+        // An oval around the words: some room over and under them, then as wide as it takes for the words' corners to
+        // stay inside. The brushed loop sits a little inside its own frame (about 88% of it, a touch right of and
+        // below its middle), so the frame is that much bigger and nudged back.
+        const ry = r.height * 0.8 + 7;
+        const rx = Math.min(r.width / 2 / Math.sqrt(1 - (r.height / 2 / ry) ** 2) + 5, r.width / 2 + 80);
+        const cx = (r.left + r.right) / 2;
+        const cy = (r.top + r.bottom) / 2;
+        const fw = rx * 2 / 0.885;
+        const h = ry * 2 / 0.875;
+        const x = Math.max(4, cx - fw * 0.5125);
+        const y = cy - h * 0.5075;
+        const w = Math.min(vw - 4, cx + fw * 0.4875) - x;
+        tourRing.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        const size = `${Math.round(w)} ${Math.round(h)}`;
+        if (size !== tourSize) {
+            tourSize = size;
+            tourRing.style.width = `${Math.round(w)}px`;
+            tourRing.style.height = `${Math.round(h)}px`;
+            // One pass of the brush that overshoots where it began, like a circle drawn quickly, at the thing's own
+            // size so the line keeps one weight all the way round
+            const at = (px, py) => `${(px * w / 100).toFixed(1)} ${(py * h / 100).toFixed(1)}`;
+            tourRingPath.setAttribute('d', `M${at(9, 55)} C${at(4, 22)} ${at(34, 5)} ${at(60, 6)} C${at(88, 7)} ${at(98, 33)} ${at(95, 55)} C${at(91, 84)} ${at(62, 96)} ${at(38, 94)} C${at(13, 92)} ${at(3, 72)} ${at(8, 47)} C${at(11, 33)} ${at(19, 21)} ${at(31, 14)}`);
+        }
+        // The note goes under the circle, or over it where there's no room below, and never off the screen
+        const under = cy + ry + 12;
+        const floor = vh - noteH - 12;
+        const noteY = clamp(under > floor ? cy - ry - 12 - noteH : under, Math.min(nav.getBoundingClientRect().bottom + 8, floor), floor);
+        const noteX = clamp(r.left - 10, 12, Math.max(12, vw - noteW - 12));
+        tourNote.style.transform = `translate(${Math.round(noteX)}px, ${Math.round(noteY)}px)`;
+        tourFrame = requestAnimationFrame(tourTrack);
+    };
+    const syncTour = () => {
+        tourPause.hidden = !motion;
+        tourPause.textContent = tourPlaying ? 'Pause' : 'Play';
+        tourNote.classList.toggle('timed', motion);
+        tourNext.textContent = tourAt === TOUR.length - 1 ? 'Finish' : 'Next';
+    };
+    const setTourPlaying = (on) => {
+        tourPlaying = on;
+        syncTour();
+        if (tourClock) (on ? tourClock.play() : tourClock.pause());
+    };
+    function endTour(finished) {
+        if (tourAt < 0) return;
+        tourRun++;
+        if (tourClock) tourClock.cancel();
+        tourClock = null;
+        cancelAnimationFrame(tourFrame);
+        tourFrame = 0;
+        tourAt = -1;
+        tourLayer.classList.remove('on');
+        tourLayer.hidden = true;
+        // Keyboard focus is left on what was last circled (or its link or button), so Tab carries on from there. Not
+        // when something opened over the tour, which has taken the focus itself.
+        if (finished !== false && tourEl) {
+            const to = tourEl.closest('a, button') || tourEl;
+            if (to === tourEl && !to.hasAttribute('tabindex')) to.setAttribute('tabindex', '-1');
+            to.focus({ preventScroll: true });
+        }
+        tourEl = null;
+    }
+    const showTourStop = (n) => {
+        const mine = ++tourRun;
+        const stop = TOUR[n];
+        const el = stop.find();
+        if (!el) { // the page has changed under the tour: skip what isn't there
+            if (n < TOUR.length - 1) showTourStop(n + 1);
+            else endTour();
+            return;
+        }
+        tourAt = n;
+        tourEl = el;
+        tourSize = '';
+        tourMeasure();
+        if (tourClock) tourClock.cancel();
+        tourClock = null;
+        tourLayer.classList.remove('on'); // the circle and note sit out the trip
+        tourRingPath.getAnimations().forEach((an) => an.cancel());
+        const behavior = motion ? 'smooth' : 'auto';
+        const card = stop.card && stop.card();
+        const top = card ? null : tourTop(el);
+        if (card) scrollToCard(card, behavior);
+        else window.scrollTo({ top, behavior });
+        if (!tourFrame) tourFrame = requestAnimationFrame(tourTrack);
+        // It has arrived once the page has stopped moving (or is where it was sent)
+        const began = performance.now();
+        let last = window.scrollY;
+        let still = 0;
+        const arrive = () => {
+            if (mine !== tourRun) return;
+            tourCount.textContent = `${n + 1} of ${TOUR.length}`;
+            tourText.textContent = stop.say;
+            syncTour();
+            tourLayer.classList.add('on');
+            if (motion) {
+                tourRingPath.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 850, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' });
+                tourClock = tourProg.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: TOUR_DWELL, delay: 700, fill: 'both' });
+                tourClock.onfinish = () => {
+                    if (mine !== tourRun) return;
+                    if (n < TOUR.length - 1) showTourStop(n + 1);
+                    else endTour();
+                };
+                if (!tourPlaying) tourClock.pause();
+            }
+            if (!tourNote.contains(document.activeElement)) tourNext.focus({ preventScroll: true });
+        };
+        const wait = (now) => {
+            if (mine !== tourRun) return;
+            still = Math.abs(window.scrollY - last) < 0.5 ? still + 1 : 0;
+            last = window.scrollY;
+            const there = top !== null && Math.abs(window.scrollY - top) < 2;
+            if (!motion || there || (still > 10 && now - began > 350) || now - began > 4000) arrive();
+            else requestAnimationFrame(wait);
+        };
+        requestAnimationFrame(wait);
+    };
+    const startTour = () => {
+        if (tourAt >= 0) return;
+        setMenu(false);
+        tourPlaying = true;
+        tourLayer.hidden = false;
+        showTourStop(0);
+    };
+    tourNote.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn || tourAt < 0) return;
+        if (btn.dataset.do === 'pause') setTourPlaying(!tourPlaying);
+        else if (btn.dataset.do === 'end') endTour();
+        else if (tourAt < TOUR.length - 1) showTourStop(tourAt + 1);
+        else endTour();
+    });
+    // Scrolling for yourself takes the wheel back: the tour waits where it is
+    const tourHandsOff = () => { if (tourAt >= 0 && tourPlaying && motion) setTourPlaying(false); };
+    window.addEventListener('wheel', tourHandsOff, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (!tourNote.contains(e.target)) tourHandsOff(); }, { passive: true });
+    document.addEventListener('keydown', (e) => {
+        if (tourAt < 0 || e.target.closest('dialog')) return;
+        if (e.key === 'Escape') endTour();
+        else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key === ' ' && !e.target.closest('button, a, input'))) tourHandsOff();
+    });
+    if (tourBtn) tourBtn.addEventListener('click', startTour);
 
     /* ---------- A hello for anyone who opens the developer console ---------- */
     // (once the page is drawn, so reading the accent color doesn't hold up the first frame)

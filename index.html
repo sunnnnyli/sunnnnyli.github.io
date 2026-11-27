@@ -176,6 +176,8 @@
                             <a class="link" href="resume.html"><svg class="lk-ic lk-stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span class="lk-t">Résumé</span> <span class="chev" aria-hidden="true">›</span></a>
                             <a class="link" href="https://github.com/sunnnnyli" target="_blank" rel="noopener"><svg class="lk-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="lk-t">GitHub</span> <span class="chev" aria-hidden="true">›</span></a>
                             <a class="link" href="https://www.linkedin.com/in/sunnyli2003" target="_blank" rel="noopener"><svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg><span class="lk-t">LinkedIn</span> <span class="chev" aria-hidden="true">›</span></a>
+                            <!-- Walks the page for the visitor, stopping on four things (see "The guided tour" in main.js, which shows the button) -->
+                            <button class="link tour-start" type="button" hidden><svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="lk-t">Take the tour</span> <span class="chev" aria-hidden="true">›</span></button>
                         </div>
                         <!-- The story behind the proverb, from the Huainanzi. It takes the intro's place when opened (see main.js). -->
                         <section class="tale" id="proverb-story" aria-labelledby="proverb-story-title" tabindex="-1">
@@ -594,26 +596,71 @@
                     <div class="off-work-line" aria-hidden="true"><span></span></div>
                     <h3><button class="more-btn" type="button" aria-expanded="true" aria-controls="off-work-note"><span class="lk-t">Outside of work</span> <span class="chev" aria-hidden="true">›</span></button></h3>
                     <div class="off-work-note" id="off-work-note"><div>
-                        <!-- Rocky's coin: a press turns it over to a paw print, and another turns it back (see main.js) -->
-                        <button class="off-work-photo" type="button" aria-pressed="false" aria-label="My dog Rocky on the couch, with a toy bone that says ROCKY. Turn the photo over">
+                        <!-- Five things, stamped in ink along a brush stroke, with Rocky's photo in the middle. Pointing at
+                             or pressing one circles it and shows its line underneath (see main.js). Each mark is a stamp:
+                             in its mask, white is inked and black is left bare (a ball's seams, a guitar's sound hole). -->
+                        <div class="off-work-row">
+                            <svg class="off-work-defs" width="0" height="0" aria-hidden="true"><defs>
+                                <filter id="ow-ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.022 0.16" numOctaves="2" seed="11" result="s"/><feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.15" result="gaps"/><feComposite in="d" in2="gaps" operator="in"/></filter>
+                                <filter id="ow-loop" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.5 0.06" numOctaves="1" seed="2" result="s"/><feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.3" result="gaps"/><feComposite in="d" in2="gaps" operator="in"/></filter>
+                            </defs></svg>
+                            <button class="off-work-stamp" type="button" aria-label="Guitar: playing guitar">
+                                <svg class="off-work-mark" viewBox="0 0 100 100" aria-hidden="true">
+                                    <mask id="ow-guitar" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><g fill="#fff"><g transform="rotate(38 50 52)"><ellipse cx="50" cy="72" rx="22" ry="19.5"/><ellipse cx="50" cy="48" rx="15.5" ry="14"/><rect x="46.6" y="2" width="6.8" height="40" rx="1.5"/><path d="M44 -9h12l1.6 12H42.4z"/></g></g><g fill="#000"><g transform="rotate(38 50 52)"><circle cx="50" cy="55" r="6.2"/><rect x="41" y="75" width="18" height="3.6" rx="1.2"/><path d="M48.6 -4V76M51.4 -4V76" stroke="#000" stroke-width="0.9" fill="none"/></g></g><g fill="#fff"></g></mask>
+                                    <g filter="url(#ow-ink)"><rect x="-10" y="-10" width="120" height="120" mask="url(#ow-guitar)"/></g>
+                                </svg>
+                                <svg class="off-work-loop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" filter="url(#ow-loop)" d="M58 6C82 8 97 27 95 52 93 78 72 96 47 94 22 92 4 73 6 47 8 22 28 5 54 7 60 7.5 66 9 70 11"/></svg>
+                            </button>
+                            <button class="off-work-stamp" type="button" aria-label="Basketball: playing basketball">
+                                <svg class="off-work-mark" viewBox="0 0 100 100" aria-hidden="true">
+                                    <mask id="ow-ball" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><g fill="#fff"><circle cx="50" cy="50" r="36"/></g><g fill="#000"><g fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round"><path d="M50 12C47 36 53 64 50 88"/><path d="M12 51C36 47 64 54 88 50"/><path d="M24 23C44 38 44 62 25 78"/><path d="M76 23C57 38 57 62 75 78"/></g></g><g fill="#fff"></g></mask>
+                                    <g filter="url(#ow-ink)"><rect x="-10" y="-10" width="120" height="120" mask="url(#ow-ball)"/></g>
+                                </svg>
+                                <svg class="off-work-loop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" filter="url(#ow-loop)" d="M58 6C82 8 97 27 95 52 93 78 72 96 47 94 22 92 4 73 6 47 8 22 28 5 54 7 60 7.5 66 9 70 11"/></svg>
+                            </button>
+                            <!-- Rocky's coin: a press turns it over to a paw print, and another turns it back -->
+                            <button class="off-work-stamp off-work-photo on" type="button" aria-pressed="false" aria-label="Rocky: hanging out with my dog, Rocky. A photo of him on the couch, with a toy bone that says ROCKY. Turn the photo over">
 
-                            <span class="off-work-coin">
-                                <span class="off-work-face">
-                                    <picture>
-                                        <source type="image/webp" srcset="assets/img/rocky-160.webp 160w, assets/img/rocky-320.webp 320w, assets/img/rocky-480.webp 480w" sizes="(max-width: 760px) 96px, 112px">
-                                        <img src="assets/img/rocky-320.jpg" srcset="assets/img/rocky-160.jpg 160w, assets/img/rocky-320.jpg 320w, assets/img/rocky-480.jpg 480w" sizes="(max-width: 760px) 96px, 112px"
-                                             alt="My dog Rocky on the couch, with a toy bone that says ROCKY" width="480" height="480" fetchpriority="low" decoding="async">
-                                    </picture>
+                                <span class="off-work-coin">
+                                    <span class="off-work-face">
+                                        <picture>
+                                            <source type="image/webp" srcset="assets/img/rocky-160.webp 160w, assets/img/rocky-320.webp 320w, assets/img/rocky-480.webp 480w" sizes="(max-width: 760px) 96px, 112px">
+                                            <img src="assets/img/rocky-320.jpg" srcset="assets/img/rocky-160.jpg 160w, assets/img/rocky-320.jpg 320w, assets/img/rocky-480.jpg 480w" sizes="(max-width: 760px) 96px, 112px"
+                                                 alt="My dog Rocky on the couch, with a toy bone that says ROCKY" width="480" height="480" fetchpriority="low" decoding="async">
+                                        </picture>
+                                    </span>
+                                    <span class="off-work-face off-work-back" aria-hidden="true">
+                                        <svg class="paw" viewBox="0 0 100 100">
+                                            <defs><filter id="paw-ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs>
+                                            <g filter="url(#paw-ink)"><path d="M50 52c-10 0-22 13-23 24-1 8 5 12 12 10 5-1 7-3 11-3s6 2 11 3c7 2 13-2 12-10-1-11-13-24-23-24z"/><ellipse cx="25" cy="44" rx="7.5" ry="10" transform="rotate(-22 25 44)"/><ellipse cx="40" cy="27" rx="8" ry="11" transform="rotate(-6 40 27)"/><ellipse cx="61" cy="27" rx="8" ry="11" transform="rotate(8 61 27)"/><ellipse cx="76" cy="45" rx="7.5" ry="10" transform="rotate(24 76 45)"/></g>
+                                        </svg>
+                                    </span>
                                 </span>
-                                <span class="off-work-face off-work-back" aria-hidden="true">
-                                    <svg class="paw" viewBox="0 0 100 100">
-                                        <defs><filter id="paw-ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs>
-                                        <g filter="url(#paw-ink)"><path d="M50 52c-10 0-22 13-23 24-1 8 5 12 12 10 5-1 7-3 11-3s6 2 11 3c7 2 13-2 12-10-1-11-13-24-23-24z"/><ellipse cx="25" cy="44" rx="7.5" ry="10" transform="rotate(-22 25 44)"/><ellipse cx="40" cy="27" rx="8" ry="11" transform="rotate(-6 40 27)"/><ellipse cx="61" cy="27" rx="8" ry="11" transform="rotate(8 61 27)"/><ellipse cx="76" cy="45" rx="7.5" ry="10" transform="rotate(24 76 45)"/></g>
-                                    </svg>
-                                </span>
-                            </span>
-                        </button>
-                        <p>Off the clock, I’m usually hanging out with my dog, playing guitar or basketball, or binging anime and <span class="nb">K-dramas</span>. I also love cooking up a nice steak, so feel free to message for show recommendations or recipe swaps!</p>
+                                <svg class="off-work-loop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" filter="url(#ow-loop)" d="M58 6C82 8 97 27 95 52 93 78 72 96 47 94 22 92 4 73 6 47 8 22 28 5 54 7 60 7.5 66 9 70 11"/></svg>
+                            </button>
+                            <button class="off-work-stamp" type="button" aria-label="Watching: binging anime and K-dramas. Message me for show recommendations">
+                                <svg class="off-work-mark" viewBox="0 0 100 100" aria-hidden="true">
+                                    <mask id="ow-screen" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><g fill="#fff"><rect x="12" y="20" width="76" height="50" rx="8"/><path d="M46 70h8v9h12a3 3 0 0 1 0 6H34a3 3 0 0 1 0-6h12z"/></g><g fill="#000"><rect x="19.5" y="27.5" width="61" height="35" rx="3.5"/></g><g fill="#fff"><path d="M43 35.5c0-2 2-3 3.6-2l15 9c1.8 1 1.8 3.5 0 4.5l-15 9c-1.6 1-3.6 0-3.6-2z"/></g></mask>
+                                    <g filter="url(#ow-ink)"><rect x="-10" y="-10" width="120" height="120" mask="url(#ow-screen)"/></g>
+                                </svg>
+                                <svg class="off-work-loop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" filter="url(#ow-loop)" d="M58 6C82 8 97 27 95 52 93 78 72 96 47 94 22 92 4 73 6 47 8 22 28 5 54 7 60 7.5 66 9 70 11"/></svg>
+                            </button>
+                            <button class="off-work-stamp" type="button" aria-label="Cooking: cooking up a nice steak. Recipe swaps welcome">
+                                <svg class="off-work-mark" viewBox="0 0 100 100" aria-hidden="true">
+                                    <mask id="ow-pan" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><g fill="#fff"><circle cx="40" cy="58" r="28"/><path d="M59 37 87 11" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g><g fill="#000"><circle cx="40" cy="58" r="20.5" fill="none" stroke="#000" stroke-width="3"/></g><g fill="#fff"></g></mask>
+                                    <g filter="url(#ow-ink)"><rect x="-10" y="-10" width="120" height="120" mask="url(#ow-pan)"/></g>
+                                </svg>
+                                <svg class="off-work-loop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" filter="url(#ow-loop)" d="M58 6C82 8 97 27 95 52 93 78 72 96 47 94 22 92 4 73 6 47 8 22 28 5 54 7 60 7.5 66 9 70 11"/></svg>
+                            </button>
+                            <div class="off-work-line off-work-ground" aria-hidden="true"><span></span></div>
+                        </div>
+                        <div class="off-work-says">
+                            <p><span class="off-work-kicker">Guitar</span>Playing guitar.</p>
+                            <p><span class="off-work-kicker">Basketball</span>Playing basketball.</p>
+                            <p class="on"><span class="off-work-kicker">Rocky</span>Hanging out with my dog, Rocky.</p>
+                            <p><span class="off-work-kicker">Watching</span>Binging anime and <span class="nb">K-dramas</span>. Message me for show recommendations.</p>
+                            <p><span class="off-work-kicker">Cooking</span>Cooking up a nice steak. Recipe swaps welcome.</p>
+                        </div>
                     </div></div>
                 </div>
             </div>

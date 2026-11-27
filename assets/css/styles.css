@@ -1994,7 +1994,9 @@ html:not(.motion) .card.card-loop,
 .local-time { display: block; margin-top: 0.25rem; font-variant-numeric: tabular-nums; text-wrap: balance; }
 
 /* A last, quieter note under the links, under a short brush stroke that's written as it comes into view. Its label folds
-   it away: the note sits in a grid row that shrinks to nothing, which can animate to and from the note's full height. */
+   it away: the note sits in a grid row that shrinks to nothing, which can animate to and from the note's full height.
+   The note is five things stamped in ink along a second, longer brush stroke, with Rocky's photo in the middle; one is
+   circled at a time, and its line shows underneath. */
 .off-work { max-width: 31em; margin: 3.5rem auto 0; }
 .off-work-line { width: 7.5rem; height: 2px; margin: 0 auto 1.1rem; }
 .off-work-line > span { display: block; height: 100%; background: var(--accent); }
@@ -2002,27 +2004,62 @@ html:not(.motion) .card.card-loop,
 
 .off-work-note { display: grid; grid-template-rows: 1fr; }
 .off-work-note > div { min-height: 0; overflow: hidden; }
-.off-work p { padding-top: 0.45rem; font-size: clamp(1.1rem, 1.7vw, 1.3rem); line-height: 1.4; text-wrap: balance; color: var(--on-dark); }
 .off-work .nb { white-space: nowrap; }
 
-/* Rocky, in a small coin like my portrait at the top of the page, with the same gold ring. A press turns it over to an
-   ink paw print stamped on the gold, where it stays until it's pressed again (the script flips aria-pressed). */
-.off-work-photo {
-    display: block;
-    width: 112px;
-    height: 112px;
-    margin: 0.85rem auto 0.15rem;
-    padding: 0;
+/* The row of stamps, standing on its stroke (a brushed line like the short one above, written as the note opens) */
+.off-work-row { position: relative; display: flex; justify-content: center; align-items: center; gap: clamp(0.5rem, 3vw, 1.7rem); padding: 0.85rem 0 1rem; }
+.off-work-defs { position: absolute; }
+.off-work-stamp {
+    position: relative;
+    flex: none;
+    width: 66px;
+    height: 66px;
+    padding: 9px;
     border: 0;
     border-radius: 50%;
     background: none;
+    color: var(--accent);
     cursor: pointer;
-    perspective: 600px;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
 
-.off-work-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.off-work-stamp:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.off-work-mark { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; }
+.motion .off-work-mark { transition: transform 0.4s var(--ease); }
+.off-work-stamp:hover .off-work-mark { transform: scale(1.06) rotate(-3deg); }
+
+/* The loop around the one that's picked, brushed like the tour's circle: drawn around, and lifted off quicker */
+.off-work-loop { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); overflow: visible; pointer-events: none; }
+.off-work-loop path { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.off-work-stamp.on .off-work-loop path { stroke-dashoffset: 0; }
+.motion .off-work-loop path { transition: stroke-dashoffset 0.25s ease-in; }
+.motion .off-work-stamp.on .off-work-loop path { transition: stroke-dashoffset 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
+
+.off-work-line.off-work-ground { position: absolute; left: 0; right: 0; bottom: 0; width: auto; margin: 0; opacity: 0.85; }
+.motion .off-work.folded .off-work-line.off-work-ground > span.brushed { --write-in: 0; transition: none; }
+.motion .off-work.pressed:not(.folded) .off-work-line.off-work-ground > span.brushed { transition: --write-in 1.3s var(--ease) 0.15s; }
+
+/* Each one's line. Without the script they're all shown, one under the other; with it (.live) they share one spot,
+   and the picked one's line rises into it. */
+.off-work-says { display: grid; gap: 0.7rem; margin-top: 1rem; }
+.off-work-says p { font-size: 1.02rem; line-height: 1.45; text-wrap: balance; color: var(--on-dark-2); }
+.off-work-kicker { display: block; margin-bottom: 0.25rem; font-family: var(--font); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.off-work.live .off-work-says p { grid-area: 1 / 1; visibility: hidden; opacity: 0; translate: 0 10px; }
+.off-work.live .off-work-says p.on { visibility: visible; opacity: 1; translate: none; }
+.motion .off-work.live .off-work-says p { transition: opacity 0.3s var(--ease), translate 0.45s var(--ease), visibility 0s 0.45s; }
+.motion .off-work.live .off-work-says p.on { transition: opacity 0.3s var(--ease) 0.12s, translate 0.45s var(--ease) 0.12s, visibility 0s; }
+
+/* As the note opens, the marks are stamped one after another (the script numbers them, --i) */
+.motion .off-work.pressed:not(.folded) .off-work-stamp { animation: owStamp 0.36s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i, 0) * 0.11s + 0.3s) both; }
+
+@keyframes owStamp {
+    from { opacity: 0; transform: scale(1.35) rotate(-7deg); }
+}
+
+/* Rocky, in a small coin like my portrait at the top of the page, with the same gold ring. A press turns it over to an
+   ink paw print stamped on the gold, where it stays until it's pressed again (the script flips aria-pressed). */
+.off-work-photo { width: 92px; height: 92px; padding: 0; perspective: 600px; }
 .off-work-coin { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
 .off-work-photo[aria-pressed="true"] .off-work-coin { transform: rotateY(180deg); }
 .motion .off-work-coin { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -2048,15 +2085,15 @@ html:not(.motion) .card.card-loop,
 }
 
 @media (max-width: 760px) {
-    .off-work-photo { width: 96px; height: 96px; }
+    .off-work-stamp { width: 50px; height: 50px; padding: 6px; }
+    .off-work-photo { width: 72px; height: 72px; padding: 0; }
 }
 
 .off-work.folded .off-work-note { grid-template-rows: 0fr; visibility: hidden; }
-.off-work.folded :is(p, .off-work-photo) { opacity: 0; }
-.off-work.folded .off-work-photo { scale: 0.85; }
+.off-work.folded :is(.off-work-row, .off-work-says) { opacity: 0; }
 .motion .off-work.pressed .off-work-note { transition: grid-template-rows 0.55s var(--ease); }
 .motion .off-work.pressed.folded .off-work-note { transition: grid-template-rows 0.45s var(--ease), visibility 0s 0.45s; }
-.motion .off-work.pressed :is(p, .off-work-photo) { transition: opacity 0.45s var(--ease), scale 0.55s var(--ease); }
+.motion .off-work.pressed :is(.off-work-row, .off-work-says) { transition: opacity 0.45s var(--ease); }
 
 /* ================= Footer ================= */
 .footer {
@@ -2210,7 +2247,7 @@ html:not(.motion) .card.card-loop,
     @page { margin: 14mm; }
 
     body, .hero, .story, .dark, .light, .footer, .hero-sticky, .story-sticky, .gallery-sticky { background-image: none !important; }
-    .gallery-dots, .skill-hits, .toolkit-hint, .toast, .seal-card, .anchor-btn, .card-loop, .local-time { display: none !important; }
+    .gallery-dots, .skill-hits, .toolkit-hint, .toast, .seal-card, .anchor-btn, .card-loop, .local-time, .tour, .tour-start { display: none !important; }
     .sig-pen { stroke-dashoffset: 0 !important; animation: none !important; }
     .sig-ink { opacity: 1 !important; animation: none !important; }
 
@@ -2363,6 +2400,14 @@ html:not(.motion) .card.card-loop,
 }
 
 .card-more:hover .chev { transform: translateX(3px); }
+
+/* A project's whole card opens its write-up (see main.js), so all of it shows the hand, and Read more's arrow leans
+   as it does under the pointer itself */
+.card-opens { cursor: pointer; }
+
+@media (hover: hover) {
+    .card-opens:hover .card-more .chev { transform: translateX(3px); }
+}
 
 /* Touch screens: the small text links and buttons take taps a little beyond what they show, so a fingertip finds
    them. The extra stops short of their neighbors, so one never takes another's tap. */
@@ -2882,6 +2927,80 @@ html:has(.panel[open]) { overflow: hidden; }
     .jr-roles > span { display: none; }
 }
 
+/* Vulnerability Management's diagram, on its card and at the top of its write-up, is a before-and-after picture (the
+   script builds it): the diagram itself is the automated side, and the same work done by hand lies over it from --p
+   (0 to 1) across to the right edge. A dry brush stroke sits on the cut. In the write-up it also has a round handle,
+   and a see-through range input over the whole picture takes the dragging and the arrow keys; the label on the
+   automated side counts the hours given back so far. */
+.wipe { --p: 0.5; }
+.panel-art.wipe { touch-action: pan-y; }
+.wipe:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.wipe-over { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.wipe-before { position: absolute; inset: 0; background: var(--bg-alt); clip-path: inset(0 0 0 calc(var(--p) * 100%)); }
+.art-dg text.wipe-sub { font-size: 7.5px; }
+.wipe-hand path { fill: none; stroke: rgba(var(--ink-rgb), 0.62); stroke-width: 1.25; stroke-linecap: round; }
+
+.wipe-tag {
+    position: absolute;
+    bottom: 8px;
+    padding: 0.2rem 0.6rem;
+    border-radius: 980px;
+    font-family: var(--font);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-transform: uppercase;
+}
+
+.wipe-was { right: 8px; background: rgba(var(--ink-rgb), 0.1); color: var(--text-2); }
+.wipe-now { left: 8px; background: var(--accent); color: var(--accent-ink); }
+.wipe-now b { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* (the write-up's count stays whole over the cut: on a phone it's wider than half the picture) */
+.panel-art .wipe-now { z-index: 2; pointer-events: none; }
+
+/* (the stroke and the handle are drawings too, but not diagrams: they take none of a diagram's placing or drift) */
+.wipe-edge { position: absolute; top: 0; bottom: 0; left: calc(var(--p) * 100%); width: 0; }
+.art-dg .wipe-brush { position: absolute; left: -10px; top: -4%; width: 20px; height: 108%; overflow: visible; translate: none !important; }
+.wipe-brush path { fill: none; stroke: var(--text); stroke-width: 5.5; stroke-linecap: round; }
+
+.wipe-knob {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin: -19px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--surface);
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent), 0 10px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+.art-dg .wipe-knob svg { position: static; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; translate: none !important; }
+
+.wipe input {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: pan-y;
+}
+
+/* (a thumb a pixel wide, so the cut lands exactly under the pointer) */
+.wipe input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 100%; }
+.wipe input::-moz-range-thumb { width: 1px; border: 0; }
+
 /* A thin line along the top of a write-up fills as you read down it (the script sets --read) */
 .panel-progress {
     position: sticky;
@@ -2944,6 +3063,78 @@ html:has(.panel[open]) { overflow: hidden; }
 /* ================= Link icons ================= */
 .lk-ic { width: 15px; height: 15px; margin-right: 0.15rem; fill: currentColor; flex: none; }
 .lk-ic.lk-stroke { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ================= The guided tour ================= */
+/* Its button in the intro is a link like the ones beside it */
+.tour-start { padding: 0; border: 0; background: none; font-size: 1rem; cursor: pointer; }
+
+/* While it runs (see main.js): a brushed circle around the thing being shown and a note pinned by it, both placed by
+   the script on every frame, over the page and the top bar but under any write-up or menu. They sit out the trip
+   between stops (.on brings them back). */
+.tour { position: fixed; inset: 0; z-index: 160; pointer-events: none; }
+
+.tour-ring { position: absolute; left: 0; top: 0; overflow: visible; opacity: 0; }
+.tour-ring > path { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1; }
+.tour.on .tour-ring { opacity: 1; }
+
+.tour-note {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: min(19rem, calc(100vw - 24px));
+    padding: 0.75rem 0.9rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgb(var(--bg-rgb));
+    box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    opacity: 0;
+    visibility: hidden;
+}
+
+.tour.on .tour-note { opacity: 1; visibility: visible; pointer-events: auto; }
+.motion .tour-ring { transition: opacity 0.25s; }
+/* (showing, it's there at once, so the script can hand it the keyboard focus; hiding, it goes once it has faded) */
+.motion .tour-note { transition: opacity 0.35s, visibility 0s 0.35s; }
+.motion .tour.on .tour-note { transition: opacity 0.35s; }
+
+.tour-count {
+    display: block;
+    font-family: var(--font);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.tour-text { margin: 0.2rem 0 0.6rem; font-size: 0.98rem; line-height: 1.4; }
+.tour-btns { display: flex; gap: 0.3rem; }
+
+.tour-btns button {
+    min-height: 32px;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 980px;
+    background: none;
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s;
+}
+
+.tour-btns button:hover { border-color: rgba(var(--ink-rgb), 0.4); color: var(--text); }
+
+@media (pointer: coarse) {
+    .tour-btns button { min-height: 38px; padding-inline: 0.95rem; }
+}
+
+/* The brush line that shows the time left at a stop; with motion off the stops wait for Next, so there's no line */
+.tour-prog { display: none; width: 100%; height: 8px; margin-top: 0.6rem; overflow: visible; }
+.tour-note.timed .tour-prog { display: block; }
+.tour-prog path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 
 /* ================= Back to top (phones) ================= */
 .to-top { display: none; }
@@ -4258,7 +4449,7 @@ picture { display: contents; }
 .motion.contrast .marquee { -webkit-mask-image: none; mask-image: none; }
 .contrast .gallery-dot::before { background: var(--text-2); }
 .contrast .gloss-btn { text-decoration-color: currentColor; }
-.contrast :is(.nav-links a, .theme-btn, .motion-btn, .contrast-btn, .panel-close, .panel-link, .sample-btn, .jr-role, .gallery-arrow, .r-btn) { border-color: var(--line); }
+.contrast :is(.nav-links a, .theme-btn, .motion-btn, .contrast-btn, .panel-close, .panel-link, .sample-btn, .jr-role, .gallery-arrow, .r-btn, .tour-btns button) { border-color: var(--line); }
 
 /* Windows high contrast: the drawn lines and indicators use the system's colors */
 @media (forced-colors: active) {

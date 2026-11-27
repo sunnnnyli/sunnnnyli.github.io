@@ -238,7 +238,8 @@ window.spreadTheme = (() => {
     });
 })();
 // The progress lines (the tab track on desktop, the line under the top bar on phones, the project row's bar, a
-// write-up's line, and the résumé's), the short rule over "Outside of work", and the line through the proverb's story,
+// write-up's line, and the résumé's), the short rule over "Outside of work" and the longer one its stamps stand on,
+// and the line through the proverb's story,
 // painted as one long dry-brush stroke: a slanted press where it starts, like the first stroke of 一, a solid core that
 // narrows as the brush dries, and bristles around it that skip more and more, so streaks of paper show through toward
 // the end. Each line's stroke is drawn once for its width (and again if that changes) as a mask, --brush, and styles.css
