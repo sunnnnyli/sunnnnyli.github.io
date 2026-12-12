@@ -2713,8 +2713,9 @@
     new ResizeObserver(() => afterPaint(home)).observe(row);
 
     /* ---------- Toolkit: where each skill was used ---------- */
-    // Picking a skill marks the roles and projects that used it (each lists its skills in data-skills)
-    // and lists them under the toolkit as links that jump there.
+    // Picking a skill marks the roles and projects that used it (each lists its skills in data-skills), dims the ones
+    // that didn't, and lists the ones that did under the toolkit as links that jump there. The chips on a role or
+    // project pick the same way, right where they are, and a notice says how many places were marked.
     const work = [...document.querySelectorAll('[data-skills]')].map((el) => ({
         el,
         name: el.dataset.name,
@@ -2758,6 +2759,8 @@
             b.setAttribute('aria-pressed', String(on));
         });
         const names = picked ? [picked, ...(chipNames[picked] || [])] : [];
+        root.classList.toggle('skill-picking', !!picked);
+        document.querySelectorAll('.chip-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skill === picked)));
         work.forEach(({ el, skills }) => {
             el.classList.toggle('skill-hit', skills.includes(picked));
             el.querySelectorAll('.chips li').forEach((li) => li.classList.toggle('chip-hit', names.includes(li.textContent.trim())));
@@ -2824,6 +2827,33 @@
         pick(b.textContent);
     });
     if (toolkitHint) toolkitHint.hidden = false;
+
+    // Each chip that names a skill some work lists becomes a button (a chip's own spelling maps back to the toolkit's)
+    const chipSkill = (text) => Object.keys(chipNames).find((name) => chipNames[name].includes(text)) || text;
+    work.forEach(({ el }) => el.querySelectorAll('.chips li').forEach((li) => {
+        const text = li.textContent.trim();
+        const skill = chipSkill(text);
+        if (!work.some((w) => w.skills.includes(skill))) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn';
+        b.dataset.skill = skill;
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = text;
+        li.replaceChildren(b);
+    }));
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('.chip-btn');
+        if (!b) return;
+        pickedFrom = b;
+        pick(b.dataset.skill);
+        if (!picked) return;
+        const count = (kind, word) => {
+            const n = work.filter((w) => w.kind === kind && w.skills.includes(picked)).length;
+            return n ? `${n} ${word}${n > 1 ? 's' : ''}` : '';
+        };
+        toast(`${picked} is marked in ${[count('Role', 'role'), count('Project', 'project')].filter(Boolean).join(' and ')}. Press it again to clear.`);
+    });
 
     /* ---------- Impact tiles turn over ---------- */
     // Each tile turns over to the story behind its number on a tap or click anywhere on it (its button does the same

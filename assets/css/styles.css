@@ -703,7 +703,7 @@ html:not(.motion) .marquee [aria-hidden="true"] { display: none; }
     padding-bottom: calc(var(--overlap) + 2.5rem);
 }
 
-.motion.intro-tall :is(.hero-copy, .hero-photo-wrap, .aurora) { --p: 0; }
+.motion.intro-tall :is(.hero-copy, .hero-photo-wrap, .aurora, .scape) { --p: 0; }
 .motion.intro-tall .hero + .rise { margin-top: calc(-1 * var(--overlap)); border-top: var(--overlap) solid transparent; }
 .intro-tall .scroll-cue { display: none; }
 
@@ -757,6 +757,136 @@ html:not(.motion) .marquee [aria-hidden="true"] { display: none; }
     background-size: 28px 28px;
     -webkit-mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 70%);
     mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 70%);
+}
+
+/* The landscape behind the first screen: three ranges of peaks in ink wash, rising behind the portrait and falling
+   away to low hills under the text, with mist in the valleys. ink.js paints each range once on a canvas and hands it
+   over as a mask (--m), so the ink takes the theme's color and can be tinted. A second mask, widening from the left
+   with a soft front edge (--paint, 0 to 1), paints each range in as the page opens. The sky follows the visitor's
+   clock (data-hour: dawn, day, dusk or night): a wash of color, the ink tinted toward it, and a sun or a moon. */
+@property --paint { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+.scape {
+    --ridge-a: 0.6;
+    --dawn: 240, 160, 140; --day: 140, 175, 210; --dusk: 235, 145, 85; --night: 90, 105, 160;
+    --dawn-a: 0.34; --day-a: 0.22; --dusk-a: 0.4; --night-a: 0.3;
+    --px: 0; --py: 0;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: calc(1 - var(--p, 0) * 1.2);
+}
+
+:root[data-theme="dark"] .scape {
+    --ridge-a: 0.4;
+    --dawn: 200, 115, 110; --day: 120, 145, 170; --dusk: 205, 120, 60; --night: 75, 95, 170;
+    --dawn-a: 0.22; --day-a: 0.1; --dusk-a: 0.26; --night-a: 0.26;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .scape {
+        --ridge-a: 0.4;
+        --dawn: 200, 115, 110; --day: 120, 145, 170; --dusk: 205, 120, 60; --night: 75, 95, 170;
+        --dawn-a: 0.22; --day-a: 0.1; --dusk-a: 0.26; --night-a: 0.26;
+    }
+}
+
+.scape > * { position: absolute; }
+
+/* The sky's wash, one per time of day, cross-faded */
+.scape-sky { inset: 0; opacity: 0; transition: opacity 1.6s ease; }
+.scape-sky[data-sky="dawn"] { background: linear-gradient(to top, rgba(var(--dawn), var(--dawn-a)), transparent 62%); }
+.scape-sky[data-sky="day"] { background: linear-gradient(to bottom, rgba(var(--day), var(--day-a)), transparent 70%); }
+.scape-sky[data-sky="dusk"] { background: linear-gradient(to top, rgba(var(--dusk), var(--dusk-a)), rgba(var(--dawn), calc(var(--dusk-a) * 0.35)) 45%, transparent 75%); }
+.scape-sky[data-sky="night"] { background: linear-gradient(to bottom, rgba(var(--night), var(--night-a)), rgba(var(--night), calc(var(--night-a) * 0.4)) 60%, transparent); }
+.scape[data-hour="dawn"] [data-sky="dawn"],
+.scape[data-hour="day"] [data-sky="day"],
+.scape[data-hour="dusk"] [data-sky="dusk"],
+.scape[data-hour="night"] [data-sky="night"] { opacity: 1; }
+
+/* Where the sun or the moon sits at each time, how much the ink takes the sky's color, and which of the two shows */
+.scape { --dx: 60%; --dy: 110%; --do: 0; }
+.scape[data-hour="dawn"] { --do: 1; --dx: 57%; --dy: 63%; --sky: var(--dawn); --tint: 34%; }
+.scape[data-hour="day"] { --do: 0.75; --dx: 62%; --dy: 17%; --sky: var(--day); --tint: 14%; --so: 0.6; }
+.scape[data-hour="dusk"] { --do: 1; --dx: 92%; --dy: 56%; --sky: var(--dusk); --tint: 40%; }
+.scape[data-hour="night"] { --do: 1; --dx: 90%; --dy: 17%; --sky: var(--night); --tint: 30%; --so: 0; --mo: 0.92; --halo: var(--night); }
+
+.scape-disc {
+    left: var(--dx);
+    top: var(--dy);
+    width: clamp(44px, 7vw, 104px);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    opacity: var(--do);
+    transform: translate(calc(var(--px) * -4px), calc(var(--py) * -3px));
+}
+
+.motion .scape-disc { transition: left 1.8s var(--ease), top 1.8s var(--ease), opacity 1.2s ease; }
+.scape-disc::before { content: ""; position: absolute; inset: -90%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--halo, var(--accent-rgb)), 0.22), transparent); }
+.scape-disc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scape-sun { fill: var(--accent); opacity: var(--so, 1); transition: opacity 1.2s ease; }
+.scape-moon { fill: rgb(var(--ink-rgb)); opacity: var(--mo, 0); transition: opacity 1.2s ease; }
+
+.scape-stars { inset: 0; opacity: 0; transition: opacity 1.6s ease; }
+.scape[data-hour="night"] .scape-stars { opacity: 1; }
+.scape-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgb(var(--ink-rgb)); opacity: 0.5; }
+.motion:not(.lite) .scape-stars i { animation: twinkle 3.4s ease-in-out infinite alternate; }
+
+@keyframes twinkle {
+    from { opacity: 0.15; }
+    to { opacity: 0.8; }
+}
+
+/* A range. Nearer ones are darker (--o) and shift further with the pointer (--k). */
+.scape-ridge {
+    inset: 0 -4%;
+    opacity: calc(var(--ridge-a) * var(--o, 1));
+    background-color: color-mix(in srgb, rgb(var(--ink-rgb)) calc(100% - var(--tint, 0%)), rgb(var(--sky, var(--ink-rgb))));
+    -webkit-mask-image: var(--m), linear-gradient(to right, #000 calc(100% - 90px), transparent);
+    mask-image: var(--m), linear-gradient(to right, #000 calc(100% - 90px), transparent);
+    -webkit-mask-size: 100% 100%, calc(var(--paint) * (100% + 90px)) 100%;
+    mask-size: 100% 100%, calc(var(--paint) * (100% + 90px)) 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    transform: translate3d(calc(var(--px) * var(--k, 0) * -1px), calc(var(--py) * var(--k, 0) * -0.35px), 0);
+    transition: background-color 1.6s ease;
+}
+
+.scape:not(.painted) .scape-ridge { visibility: hidden; }
+.motion .scape:not(.in) .scape-ridge { --paint: 0; }
+.motion .scape.in .scape-ridge { transition: --paint 2.2s cubic-bezier(0.45, 0, 0.2, 1) calc(var(--i) * 0.38s + 0.2s), background-color 1.6s ease, transform 0.6s var(--ease); }
+
+/* Mist lying in the valleys, drifting */
+.scape-mist {
+    left: -20%;
+    right: -20%;
+    bottom: -6%;
+    height: min(34%, 20vw);
+    opacity: 0;
+    background:
+        radial-gradient(40% 60% at 22% 70%, rgba(var(--bg-rgb), 0.95), transparent),
+        radial-gradient(34% 50% at 58% 82%, rgba(var(--bg-rgb), 0.9), transparent),
+        radial-gradient(30% 55% at 88% 66%, rgba(var(--bg-rgb), 0.85), transparent);
+}
+
+.scape.in .scape-mist { opacity: 0.9; }
+.motion .scape-mist { transition: opacity 2s ease 1.2s; }
+.motion:not(.lite) .scape-mist { animation: mistDrift 38s ease-in-out infinite alternate; }
+
+@keyframes mistDrift {
+    to { transform: translateX(9%); }
+}
+
+.contrast .scape { display: none; }
+
+/* On narrow screens the text runs the full width, so the sun and moon keep to the open corner under it */
+@media (max-width: 960px) {
+    .scape[data-hour="dawn"] { --dx: 70%; --dy: 86%; }
+    .scape[data-hour="day"], .scape[data-hour="night"] { --dx: 86%; --dy: 73%; }
+    .scape[data-hour="dusk"] { --dx: 88%; --dy: 84%; }
 }
 
 /* With motion on and a mouse, the script draws the same dots on a canvas, so the ones near the pointer can light up and lift */
@@ -2253,7 +2383,7 @@ html:not(.motion) .card.card-loop,
 
     body { font-size: 11pt; }
 
-    .nav, .edge, .jobs-end, .jobs::after, .skip-link, .aurora, .dot-grid, .scroll-cue, .contact-glow, .gallery-progress,
+    .nav, .edge, .jobs-end, .jobs::after, .skip-link, .aurora, .scape, .dot-grid, .scroll-cue, .contact-glow, .gallery-progress,
     .card-art, .copy-btn, .photo-glow, .spot::before, .card-more, .to-top, .panel, .tile-turn, .tile-story { display: none !important; }
 
     .hero, .story, .gallery { height: auto !important; }
@@ -3886,8 +4016,18 @@ html:not(.motion) .gallery-dots,
     from { opacity: 0; transform: translateY(6px); }
 }
 
-/* The work that used the picked skill stays marked until it's cleared */
+/* The work that used the picked skill stays marked until it's cleared, and the rest steps back */
 .chips li.chip-hit { background: var(--accent); color: var(--accent-ink); }
+.skill-picking .job:not(.skill-hit) { filter: opacity(0.4); }
+.skill-picking .card:not(.card-loop):not(.skill-hit) { filter: opacity(0.6); }
+.motion .job { transition: filter 0.4s var(--ease); }
+.motion .card { transition: transform 0.15s linear, opacity 0.15s linear, filter 0.4s var(--ease); }
+
+/* A chip that can be pressed to pick its skill (the script makes it a button): it fills its chip */
+.chips li:has(> .chip-btn) { padding: 0; }
+.chip-btn { display: block; padding: 0.3rem 0.7rem; border: 0; border-radius: inherit; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.chips li:has(> .chip-btn:hover) { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6); }
+.chip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .job.skill-hit .job-side h3 { color: var(--accent); }
 .card.skill-hit { border-color: var(--accent); }
 .motion .chips li { transition: background 0.4s var(--ease), color 0.4s var(--ease); }

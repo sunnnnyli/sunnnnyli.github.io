@@ -331,3 +331,165 @@ window.spreadTheme = (() => {
     if (document.readyState === 'complete') start();
     else document.addEventListener('DOMContentLoaded', start);
 })();
+
+// The landscape behind the first screen (.scape in styles.css): three ranges of peaks, far to near, painted in ink
+// wash on canvases and handed to the stylesheet as masks. Each range is a ridge line of sharp, layered noise, shaped
+// across the width so the peaks stand behind the portrait and fall to low hills under the text. Under the ridge the
+// wash fades downward, streaked the way bristles pull it and speckled like paper; along the ridge runs a brushed line
+// that presses harder and lighter and skips where the brush runs dry. The sky follows the visitor's clock: dawn from
+// 5, day from 8, dusk from 5 in the evening, night from 8 (adding ?hour=dusk to the address shows one of them).
+(() => {
+    const scape = document.querySelector('.scape');
+    if (!scape || !window.ResizeObserver || !window.CSS || !(CSS.supports('mask-composite', 'intersect') || CSS.supports('-webkit-mask-composite', 'source-in'))) return;
+    const root = document.documentElement;
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    // The same numbers every visit, so the mountains are always the same mountains
+    const rng = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const noise1 = (seed) => {
+        const r = rng(seed);
+        const v = Array.from({ length: 1024 }, r);
+        return (x) => { const i = Math.floor(x); const f = x - i; const t = f * f * (3 - 2 * f); const a = v[i & 1023]; return a + (v[(i + 1) & 1023] - a) * t; };
+    };
+    const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+    // How tall the range stands across the width (0 at the left edge, 1 at the right)
+    const right = (u) => 0.16 + 0.84 * smooth(0.36, 0.7, u) * (1 - 0.3 * smooth(0.88, 1, u));
+    // Far to near. foot and amp are parts of the picture's height: where the range's foot is, and how far its tallest
+    // peak rises. body is how dark the wash is, edge and edgeA the brushed line's width and strength, dry how often it
+    // skips, o how dark the whole range is, k how far it shifts with the pointer.
+    const RANGES = [
+        { seed: 5, foot: 0.93, amp: 0.86, freq: 2.7, sharp: 2.1, body: 0.5, fall: 1.25, depth: 0.62, edge: 1.4, edgeA: 0.45, dry: 0.3, blur: 1.2, o: 0.5, k: 4, env: right },
+        { seed: 19, foot: 0.98, amp: 0.6, freq: 2.3, sharp: 1.9, body: 0.66, fall: 1.3, depth: 0.5, edge: 1.8, edgeA: 0.55, dry: 0.34, blur: 0.5, o: 0.75, k: 9, env: (u) => right(u * 0.9 + 0.1) },
+        { seed: 41, foot: 1.03, amp: 0.34, freq: 1.7, sharp: 1.2, body: 0.82, fall: 1.2, depth: 0.34, edge: 2.1, edgeA: 0.6, dry: 0.36, blur: 0, o: 1, k: 16, env: (u) => 0.45 + 0.55 * right(u) },
+    ];
+
+    // One range on a canvas W by H, where only how much ink there is at each point matters. On a tall, narrow screen
+    // the picture keeps its shape and sits along the bottom (unit) rather than stretching up the screen.
+    const paintRange = (W, H, L) => {
+        const n = noise1(L.seed);
+        const nd = noise1(L.seed + 101);
+        const nw = noise1(L.seed + 202);
+        const ns = noise1(L.seed + 303);
+        const cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        const g = cv.getContext('2d');
+        const img = g.createImageData(W, H);
+        const unit = Math.min(H, W * 0.52);
+        const s = Math.max(0.6, W / 1100);
+        for (let x = 0; x < W; x++) {
+            const u = x / W;
+            let h = 0;
+            let amp = 1;
+            let f = L.freq;
+            let tot = 0;
+            for (let k = 0; k < 6; k++) {
+                h += amp * Math.pow(1 - Math.abs(2 * n(u * f + k * 31.7) - 1), L.sharp);
+                tot += amp;
+                amp *= 0.5;
+                f *= 2.07;
+            }
+            const y0 = H - unit * (1 - L.foot + L.amp * (h / tot) * L.env(u));
+            const depth = unit * L.depth * (0.65 + 0.7 * n(u * 3.3 + 400));
+            const ew = L.edge * s * (0.55 + 1.1 * nw(u * 34));
+            const skip = 0.12 + 0.88 * smooth(L.dry - 0.07, L.dry + 0.1, nd(u * 30));
+            const streak = 0.84 + 0.24 * ns(x / s * 0.12);
+            for (let y = Math.max(0, Math.floor(y0 - ew * 2 - 1)); y < Math.min(H, y0 + depth); y++) {
+                const d = y - y0;
+                const grain = hash(x, y);
+                const wash = d > -1 ? L.body * Math.pow(1 - clamp(d / depth, 0, 1), L.fall) * streak * (0.86 + 0.28 * grain) * clamp(d + 1, 0, 1) : 0;
+                const line = L.edgeA * Math.exp(-(d - ew * 0.4) * (d - ew * 0.4) / (2 * ew * ew)) * skip * (0.7 + 0.5 * grain);
+                img.data[(y * W + x) * 4 + 3] = clamp(wash + line, 0, 1) * 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+        if (!L.blur) return cv;
+        const soft = document.createElement('canvas'); // the far ranges are a little out of focus
+        soft.width = W;
+        soft.height = H;
+        const sg = soft.getContext('2d');
+        sg.filter = `blur(${L.blur * s}px)`;
+        sg.drawImage(cv, 0, 0);
+        return soft;
+    };
+
+    const star = rng(77);
+    scape.innerHTML = `${['dawn', 'day', 'dusk', 'night'].map((sky) => `<div class="scape-sky" data-sky="${sky}"></div>`).join('')}
+        <div class="scape-stars">${Array.from({ length: 16 }, () => `<i style="left:${(4 + star() * 92).toFixed(1)}%;top:${(6 + star() * 38).toFixed(1)}%;animation-delay:${(-star() * 4).toFixed(1)}s"></i>`).join('')}</div>
+        <div class="scape-disc"><svg viewBox="0 0 100 100">
+            <defs><filter id="scape-rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.03 0.3" numOctaves="2" seed="8" result="s"/><feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 4.5" result="gaps"/><feComposite in="d" in2="gaps" operator="in"/></filter></defs>
+            <circle class="scape-sun" cx="50" cy="50" r="40" filter="url(#scape-rough)"/><path class="scape-moon" filter="url(#scape-rough)" d="M62 10a42 42 0 1 0 28 62A34 34 0 0 1 62 10z"/>
+        </svg></div>
+        ${RANGES.map((L, i) => `<div class="scape-ridge" style="--i:${i};--o:${L.o};--k:${L.k}"></div>`).join('')}
+        <div class="scape-mist"></div>`;
+    const ridges = [...scape.querySelectorAll('.scape-ridge')];
+
+    // The sky
+    const asked = new URLSearchParams(location.search).get('hour');
+    const setHour = () => {
+        const now = new Date();
+        const h = now.getHours() + now.getMinutes() / 60;
+        scape.dataset.hour = ['dawn', 'day', 'dusk', 'night'].includes(asked) ? asked : h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
+    };
+    setHour();
+    setInterval(setHour, 5 * 60 * 1000);
+
+    // The ranges, one at a time so the page never waits on all three, and again if the screen's shape changes (but not
+    // for the little a phone's toolbar adds and takes away)
+    let wasW = 0;
+    let wasH = 0;
+    let round = 0;
+    const paint = () => {
+        const w = scape.clientWidth;
+        const h = scape.clientHeight;
+        if (!w || !h || (Math.abs(w - wasW) < 8 && Math.abs(h - wasH) < 120)) return;
+        wasW = w;
+        wasH = h;
+        const mine = ++round;
+        const W = Math.min(1600, Math.round(w * 1.08));
+        const H = Math.round(h * W / (w * 1.08));
+        const next = (i) => {
+            if (mine !== round) return;
+            if (i === RANGES.length) {
+                scape.classList.add('painted');
+                requestAnimationFrame(() => requestAnimationFrame(() => scape.classList.add('in')));
+                return;
+            }
+            paintRange(W, H, RANGES[i]).toBlob((blob) => {
+                if (mine !== round || !blob) return;
+                const old = ridges[i]._url;
+                ridges[i]._url = URL.createObjectURL(blob);
+                ridges[i].style.setProperty('--m', `url(${ridges[i]._url})`);
+                if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+                setTimeout(() => next(i + 1), 0);
+            });
+        };
+        next(0);
+    };
+    let waiting = 0;
+    const start = () => {
+        paint();
+        new ResizeObserver(() => { clearTimeout(waiting); waiting = setTimeout(paint, 250); }).observe(scape);
+    };
+    if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1200 });
+    else setTimeout(start, 300);
+
+    // With motion on and a mouse, the ranges shift a little with the pointer, the near ones most
+    if (window.matchMedia('(pointer: fine)').matches) {
+        const hero = scape.closest('.hero');
+        let frame = 0;
+        let at = null;
+        hero.addEventListener('pointermove', (e) => {
+            at = e;
+            if (frame || !root.classList.contains('motion')) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                const b = scape.getBoundingClientRect();
+                scape.style.setProperty('--px', ((at.clientX - b.left) / b.width * 2 - 1).toFixed(3));
+                scape.style.setProperty('--py', ((at.clientY - b.top) / b.height * 2 - 1).toFixed(3));
+            });
+        });
+        hero.addEventListener('pointerleave', () => { scape.style.setProperty('--px', 0); scape.style.setProperty('--py', 0); });
+    }
+})();
