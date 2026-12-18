@@ -3376,7 +3376,7 @@
     // leave them behind.
     const TOUR = [
         { find: () => document.querySelector('#impact .tile-xl .num'), say: 'About 150 hours a week, given back to a team of 10 analysts. It’s the number I’m proudest of.' },
-        { find: () => document.querySelector('#job-justworks h3'), say: 'Where I am now: automating the path from close to billing for the Revenue team at Justworks.' },
+        { find: () => document.querySelector('#job-justworks h3'), say: 'Where I am now: building Salesforce automation for the Lifecycle pod in Business Operations at Justworks.' },
         { find: () => document.querySelector('#project-vm .card-more'), card: () => document.getElementById('project-vm'), say: 'Every project has a write-up, with a sample run you can play.' },
         { find: () => document.querySelector('#contact .email-link'), wide: () => document.querySelector('#contact .copy-btn'), say: 'And the quickest way to reach me. I usually reply within a day.' },
     ];

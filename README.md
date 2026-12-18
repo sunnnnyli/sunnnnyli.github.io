@@ -2,7 +2,7 @@
 
 # Sunny Li
 
-I'm a Salesforce Developer at Justworks, where I build the automations and integrations that keep the Revenue team moving.
+I'm a Salesforce Developer at Justworks, where I build Salesforce automations and integrations for the Lifecycle pod in Business Operations.
 
 **[sunnnnyli.github.io](https://sunnnnyli.github.io/)** &nbsp;|&nbsp; [Résumé](https://sunnnnyli.github.io/resume.html) &nbsp;|&nbsp; [LinkedIn](https://www.linkedin.com/in/sunnyli2003) &nbsp;|&nbsp; [Email](mailto:sunnyli2003@gmail.com)
 
